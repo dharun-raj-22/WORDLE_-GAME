@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { initPlayers, startGame } from '../api';
 
-function Setup({ onStart }) {
+function Setup({ onStart, onBack }) {
   const [playerCount, setPlayerCount] = useState(4);
   const [names, setNames] = useState(['Player 1', 'Player 2', 'Player 3', 'Player 4']);
   const [loading, setLoading] = useState(false);
@@ -100,9 +100,16 @@ function Setup({ onStart }) {
         <button 
           onClick={handleSubmit}
           disabled={loading}
-          className="w-full bg-wordle-green p-4 rounded text-xl font-bold hover:bg-green-600 active:scale-95 transition disabled:opacity-50"
+          className="w-full bg-wordle-green p-4 rounded text-xl font-bold hover:bg-green-600 active:scale-95 transition disabled:opacity-50 mb-3"
         >
           {loading ? 'Starting...' : 'Start Game'}
+        </button>
+        <button
+          type="button"
+          onClick={onBack}
+          className="w-full bg-gray-700 p-3 rounded font-bold text-white hover:bg-gray-600 active:scale-95 transition"
+        >
+          Back
         </button>
       </div>
     </div>

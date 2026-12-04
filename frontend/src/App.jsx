@@ -199,7 +199,15 @@ function App() {
           }} />
         )}
 
-        {view === 'SETUP' && <Setup onStart={handleGameStart} />}
+        {view === 'SETUP' && (
+          <Setup
+            onStart={handleGameStart}
+            onBack={() => {
+              setMode(null);
+              setView('MODE_SELECT');
+            }}
+          />
+        )}
         
         {view === 'LOBBY_HOST' && (
           <Lobby 
