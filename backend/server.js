@@ -76,6 +76,16 @@ app.post('/api/games/start', async (req, res) => {
   }
 });
 
+// 2.5 POST /api/games/reset -> Reset all session/round/player points cleanly
+app.post('/api/games/reset', async (req, res) => {
+  try {
+    await pool.query('TRUNCATE TABLE round_turns, game_sessions, players RESTART IDENTITY CASCADE');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 3. POST /api/dictionary/validate -> Check if word exists in offline dictionary
 app.post('/api/dictionary/validate', async (req, res) => {
   try {
@@ -111,6 +121,26 @@ app.post('/api/turns/set-word', async (req, res) => {
   }
 });
 
+// 4.5 POST /api/turns/:id/start-timer -> Record when guesser actually starts guessing
+app.post('/api/turns/:id/start-timer', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const now = Date.now();
+    const result = await pool.query(
+      'UPDATE round_turns SET guessing_started_at = COALESCE(guessing_started_at, $1) WHERE id = $2 RETURNING id, guessing_started_at',
+      [now, id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: "Turn not found" });
+    res.json({
+      turn_id: result.rows[0].id,
+      guessing_started_at: Number(result.rows[0].guessing_started_at),
+      server_now: Date.now(),
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 5. POST /api/turns/submit-guess -> Evaluate guess
 app.post('/api/turns/submit-guess', async (req, res) => {
   try {
@@ -133,14 +163,24 @@ app.post('/api/turns/submit-guess', async (req, res) => {
     const isSolved = guessWord === turn.secret_word;
     
     let points = 0;
+    let elapsedSeconds = 0;
+    const clientElapsed = Number.isFinite(Number(req.body.elapsed_seconds))
+      ? Math.max(0, Math.round(Number(req.body.elapsed_seconds)))
+      : 0;
     
     if (isSolved) {
       points = 7 - attempt_number;
-      await pool.query('UPDATE round_turns SET is_solved=true, attempts_used=$1, points_scored=$2 WHERE id=$3', [attempt_number, points, turn_id]);
+      elapsedSeconds = turn.guessing_started_at
+        ? Math.max(0, Math.round((Date.now() - Number(turn.guessing_started_at)) / 1000))
+        : clientElapsed;
+      await pool.query('UPDATE round_turns SET is_solved=true, attempts_used=$1, points_scored=$2, elapsed_seconds=$3 WHERE id=$4', [attempt_number, points, elapsedSeconds, turn_id]);
       await pool.query('UPDATE players SET total_points = total_points + $1, rounds_won = rounds_won + 1 WHERE id=$2', [points, turn.guesser_id]);
     } else if (attempt_number >= 6) {
       // Failed to guess within 6 attempts, setter gets 1 bonus point
-      await pool.query('UPDATE round_turns SET is_solved=false, attempts_used=$1, points_scored=0 WHERE id=$2', [attempt_number, turn_id]);
+      elapsedSeconds = turn.guessing_started_at
+        ? Math.max(0, Math.round((Date.now() - Number(turn.guessing_started_at)) / 1000))
+        : clientElapsed;
+      await pool.query('UPDATE round_turns SET is_solved=false, attempts_used=$1, points_scored=0, elapsed_seconds=$2 WHERE id=$3', [attempt_number, elapsedSeconds, turn_id]);
       await pool.query('UPDATE players SET total_points = total_points + 1 WHERE id=$1', [turn.setter_id]);
     } else {
       // Update attempts, game continues
@@ -156,6 +196,7 @@ app.post('/api/turns/submit-guess', async (req, res) => {
 
     if (isSolved || attempt_number >= 6) {
       responsePayload.secret_word = turn.secret_word;
+      responsePayload.elapsed_seconds = elapsedSeconds;
     }
 
     res.json(responsePayload);

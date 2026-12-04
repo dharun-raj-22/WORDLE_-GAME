@@ -31,12 +31,23 @@ export const setWord = async (gameId, setterId, guesserId, secretWord) => {
   return data;
 };
 
-export const submitGuess = async (turnId, guess, attemptNumber) => {
+export const submitGuess = async (turnId, guess, attemptNumber, elapsedSeconds = 0) => {
   const { data } = await api.post('/turns/submit-guess', {
     turn_id: turnId,
     guess,
     attempt_number: attemptNumber,
+    elapsed_seconds: elapsedSeconds,
   });
+  return data;
+};
+
+export const startTurnTimer = async (turnId) => {
+  const { data } = await api.post(`/turns/${turnId}/start-timer`);
+  return data;
+};
+
+export const resetGameSession = async () => {
+  const { data } = await api.post('/games/reset');
   return data;
 };
 

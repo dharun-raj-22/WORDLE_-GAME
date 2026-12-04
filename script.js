@@ -12,6 +12,7 @@ const modals = {
 };
 
 let players = [];
+let roundTurns = [];
 let currentRound = 1;
 const MAX_ROUNDS = 4;
 let currentTurn = 0; // 0 to 3 within a round
@@ -20,6 +21,90 @@ let guesses = [];
 let currentGuess = "";
 let gameActive = false;
 let toastTimer = null;
+let stopwatchInterval = null;
+let stopwatchStartTime = null;
+let lastTurnElapsedSeconds = 0;
+
+function shuffleList(items) {
+    const arr = [...items];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function generateRoundTurns(playersList, prevFirstSetterName = null) {
+    const n = playersList.length;
+    if (n < 2) return [];
+
+    let setters = shuffleList(playersList);
+    if (prevFirstSetterName) {
+        for (let attempt = 0; attempt < 20 && setters[0].name === prevFirstSetterName; attempt++) {
+            setters = shuffleList(playersList);
+        }
+        if (setters[0].name === prevFirstSetterName) {
+            const swapIdx = setters.findIndex(p => p.name !== prevFirstSetterName);
+            if (swapIdx > 0) {
+                [setters[0], setters[swapIdx]] = [setters[swapIdx], setters[0]];
+            }
+        }
+    }
+
+    let guessers = null;
+    for (let attempt = 0; attempt < 50; attempt++) {
+        const candidate = shuffleList(setters);
+        if (!candidate.some((g, idx) => g.name === setters[idx].name)) {
+            guessers = candidate;
+            break;
+        }
+    }
+    if (!guessers) {
+        guessers = setters.map((_, idx) => setters[(idx + 1) % n]);
+    }
+
+    return setters.map((setter, idx) => ({ setter, guesser: guessers[idx] }));
+}
+
+function formatStopwatch(totalSeconds) {
+    const safe = Math.max(0, Math.floor(totalSeconds || 0));
+    const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+    const secs = String(safe % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
+}
+
+function updateStopwatchDisplay(seconds) {
+    const el = document.getElementById('game-stopwatch');
+    if (el) el.innerText = `⏱️ ${formatStopwatch(seconds)}`;
+}
+
+function startStopwatch() {
+    stopStopwatch(false);
+    stopwatchStartTime = Date.now();
+    lastTurnElapsedSeconds = 0;
+    const el = document.getElementById('game-stopwatch');
+    if (el) {
+        el.classList.remove('hidden');
+        updateStopwatchDisplay(0);
+    }
+    stopwatchInterval = setInterval(() => {
+        if (!stopwatchStartTime) return;
+        const secs = Math.floor((Date.now() - stopwatchStartTime) / 1000);
+        updateStopwatchDisplay(secs);
+    }, 250);
+}
+
+function stopStopwatch(recordElapsed = true) {
+    if (recordElapsed && stopwatchStartTime) {
+        lastTurnElapsedSeconds = Math.max(0, Math.round((Date.now() - stopwatchStartTime) / 1000));
+        updateStopwatchDisplay(lastTurnElapsedSeconds);
+    }
+    if (stopwatchInterval) {
+        clearInterval(stopwatchInterval);
+        stopwatchInterval = null;
+    }
+    stopwatchStartTime = null;
+}
 
 function isValidDictionaryWord(word) {
     const normalized = word.trim().toUpperCase();
@@ -81,12 +166,16 @@ function startGame() {
     ];
     currentRound = 1;
     currentTurn = 0;
+    roundTurns = generateRoundTurns(players, null);
     setupBoard();
     setupKeyboard();
     startTurn();
 }
 
 function getSetterGuesser() {
+    if (roundTurns.length > 0 && roundTurns[currentTurn]) {
+        return roundTurns[currentTurn];
+    }
     const setter = players[currentTurn];
     const guesser = players[(currentTurn + 1) % 4];
     return { setter, guesser };
@@ -156,6 +245,7 @@ function startGuessingPhase() {
     
     resetBoard();
     resetKeyboard();
+    startStopwatch();
     switchScreen('game');
 }
 
@@ -289,6 +379,10 @@ function submitGuess() {
         shakeRow(rowIdx);
         return;
     }
+
+    if (guessWord === secretWord || guesses.length + 1 >= 6) {
+        stopStopwatch(true);
+    }
     
     gameActive = false; // block input while animating
     
@@ -390,11 +484,11 @@ function endTurn(isWin, points, attempts) {
     if (isWin) {
         title.innerText = "Word Guessed!";
         msg.innerHTML = `${guesser.name} guessed the word <br><strong class="highlight">${secretWord}</strong><br> in ${attempts} try${attempts>1?'ies':''}!`;
-        scores.innerHTML = `<p>${guesser.name} gets <strong>+${points} pts</strong></p>`;
+        scores.innerHTML = `<p>${guesser.name} gets <strong>+${points} pts</strong></p><p style="margin-top:8px;color:#aaa;">Time: ${formatStopwatch(lastTurnElapsedSeconds)}</p>`;
     } else {
         title.innerText = "Out of Tries!";
         msg.innerHTML = `${guesser.name} failed to guess the word <br><strong class="highlight">${secretWord}</strong>.`;
-        scores.innerHTML = `<p>${setter.name} gets a bonus <strong>+1 pt</strong></p>`;
+        scores.innerHTML = `<p>${setter.name} gets a bonus <strong>+1 pt</strong></p><p style="margin-top:8px;color:#aaa;">Time: ${formatStopwatch(lastTurnElapsedSeconds)}</p>`;
     }
     
     updateMiniLeaderboard();
@@ -403,11 +497,18 @@ function endTurn(isWin, points, attempts) {
 
 function nextTurn() {
     modals.roundEnd.classList.add('hidden');
+    stopStopwatch(false);
+    const sw = document.getElementById('game-stopwatch');
+    if (sw) sw.classList.add('hidden');
     
     currentTurn++;
-    if (currentTurn >= 4) {
+    if (currentTurn >= players.length) {
         currentTurn = 0;
         currentRound++;
+        if (currentRound <= MAX_ROUNDS) {
+            const prevFirstSetterName = roundTurns[0]?.setter?.name || null;
+            roundTurns = generateRoundTurns(players, prevFirstSetterName);
+        }
     }
     
     if (currentRound > MAX_ROUNDS) {
@@ -449,6 +550,10 @@ function showGameOver() {
 
 function resetGame() {
     modals.gameOver.classList.add('hidden');
+    stopStopwatch(false);
+    const sw = document.getElementById('game-stopwatch');
+    if (sw) sw.classList.add('hidden');
+    roundTurns = [];
     document.getElementById('p1-name').value = players[0].name;
     document.getElementById('p2-name').value = players[1].name;
     document.getElementById('p3-name').value = players[2].name;

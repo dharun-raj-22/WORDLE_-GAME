@@ -171,13 +171,25 @@ header {
 .game-info {
     display: flex;
     justify-content: space-between;
-    font-size: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.9rem;
 }
 
-.round-badge, .turn-badge {
+.round-badge, .turn-badge, .stopwatch-badge {
     background: var(--border-color);
     padding: 5px 10px;
     border-radius: 4px;
+    white-space: nowrap;
+}
+
+.stopwatch-badge {
+    background: #222;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
 }
 
 .leaderboard-mini {

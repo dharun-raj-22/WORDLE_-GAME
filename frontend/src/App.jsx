@@ -8,8 +8,9 @@ import SetWord from './components/SetWord';
 import GameBoard from './components/GameBoard';
 import Leaderboard from './components/Leaderboard';
 import GameOver from './components/GameOver';
-import { getLeaderboard } from './api';
+import { getLeaderboard, startTurnTimer, resetGameSession } from './api';
 import { socket } from './socket';
+import { generateRoundTurns, formatStopwatch } from './utils/turnScheduler';
 
 function App() {
   const [view, setView] = useState('MODE_SELECT'); 
@@ -17,6 +18,7 @@ function App() {
   
   // Local Game State
   const [players, setPlayers] = useState([]);
+  const [roundTurns, setRoundTurns] = useState([]);
   const [gameId, setGameId] = useState(null);
   const [currentRound, setCurrentRound] = useState(1);
   const [totalRounds, setTotalRounds] = useState(4);
@@ -24,6 +26,7 @@ function App() {
   const [turnId, setTurnId] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [roundResult, setRoundResult] = useState(null);
+  const [turnTimer, setTurnTimer] = useState({ running: false, startedAt: null, serverOffset: 0, frozenSeconds: null });
 
   // Multiplayer Game State
   const [myPlayerId, setMyPlayerId] = useState(null);
@@ -39,7 +42,8 @@ function App() {
   };
 
   useEffect(() => {
-    if (['SETUP', 'MODE_SELECT', 'LOBBY'].indexOf(view) === -1) {
+    const nonGameViews = ['SETUP', 'MODE_SELECT', 'LOBBY', 'LOBBY_HOST', 'LOBBY_JOIN', 'MULTIPLAYER_JOIN'];
+    if (!nonGameViews.includes(view)) {
       fetchLeaderboard();
     }
   }, [view]);
@@ -47,25 +51,45 @@ function App() {
   // Handle Socket Events for Multiplayer
   useEffect(() => {
     socket.on('game_started', (state) => {
+      setLeaderboard([]);
+      setTurnId(null);
+      setRoundResult(null);
+      setTurnTimer({ running: false, startedAt: null, serverOffset: 0, frozenSeconds: null });
       setMpGameState(state);
       setMyPlayerId(socket.id);
       setView('MP_WAITING'); // Will evaluate actual screen below
+      fetchLeaderboard();
     });
 
     socket.on('next_turn_started', (state) => {
       setMpGameState(state);
       setTurnId(null);
       setRoundResult(null);
+      setTurnTimer({ running: false, startedAt: null, serverOffset: 0, frozenSeconds: null });
       setView('MP_WAITING');
+      fetchLeaderboard();
     });
 
-    socket.on('word_is_set', ({ turnId }) => {
+    socket.on('word_is_set', ({ turnId, turnStartedAt, serverNow }) => {
+      const serverOffset = typeof serverNow === 'number' ? serverNow - Date.now() : 0;
       setTurnId(turnId);
+      setTurnTimer({
+        running: true,
+        startedAt: turnStartedAt || Date.now(),
+        serverOffset,
+        frozenSeconds: null,
+      });
       // Force re-render of spectator/board
       setMpGameState(prev => ({...prev, secretWord: 'SET'})); 
     });
 
     socket.on('turn_ended', (result) => {
+      setTurnTimer(prev => ({
+        running: false,
+        startedAt: prev.startedAt,
+        serverOffset: prev.serverOffset,
+        frozenSeconds: typeof result?.elapsed_seconds === 'number' ? result.elapsed_seconds : prev.frozenSeconds,
+      }));
       setRoundResult(result);
       setView('MP_ROUND_END');
     });
@@ -87,6 +111,9 @@ function App() {
     if (mode === 'MULTIPLAYER' && mpGameState) {
       return { setter: mpGameState.activeSetter, guesser: mpGameState.activeGuesser };
     }
+    if (roundTurns.length > 0 && roundTurns[currentTurnIdx]) {
+      return roundTurns[currentTurnIdx];
+    }
     if (players.length === 0) return { setter: null, guesser: null };
     const setter = players[currentTurnIdx];
     const guesser = players[(currentTurnIdx + 1) % players.length];
@@ -95,10 +122,15 @@ function App() {
 
   const handleGameStart = (playersData, newGameId, rounds) => {
     setPlayers(playersData);
+    setRoundTurns(generateRoundTurns(playersData, null));
     setGameId(newGameId);
     setTotalRounds(rounds);
     setCurrentRound(1);
     setCurrentTurnIdx(0);
+    setTurnId(null);
+    setRoundResult(null);
+    setLeaderboard([]);
+    setTurnTimer({ running: false, startedAt: null, serverOffset: 0, frozenSeconds: null });
     setView('HANDOFF_SETTER');
   };
 
@@ -109,6 +141,20 @@ function App() {
     } else {
       setView('HANDOFF_GUESSER');
     }
+  };
+
+  const handleTurnStop = (elapsedSeconds) => {
+    setTurnTimer(prev => {
+      const computed = prev.startedAt
+        ? Math.max(0, Math.round((Date.now() + (prev.serverOffset || 0) - prev.startedAt) / 1000))
+        : 0;
+      return {
+        running: false,
+        startedAt: prev.startedAt,
+        serverOffset: prev.serverOffset,
+        frozenSeconds: typeof elapsedSeconds === 'number' ? elapsedSeconds : computed,
+      };
+    });
   };
 
   const handleTurnEnd = (result) => {
@@ -134,19 +180,46 @@ function App() {
       nextRound += 1;
     }
 
+    setTurnId(null);
+    setRoundResult(null);
+    setTurnTimer({ running: false, startedAt: null, serverOffset: 0, frozenSeconds: null });
+
     if (nextRound > totalRounds) {
       setView('GAME_OVER');
     } else {
+      if (nextTurn === 0 && nextRound > currentRound) {
+        const prevFirstSetterKey = roundTurns[0]?.setter?.id ?? roundTurns[0]?.setter?.name ?? null;
+        setRoundTurns(generateRoundTurns(players, prevFirstSetterKey));
+      }
       setCurrentTurnIdx(nextTurn);
       setCurrentRound(nextRound);
       setView('HANDOFF_SETTER');
     }
   };
 
-  const handlePlayAgain = () => {
+  const handlePlayAgain = async () => {
+    const wasMultiplayer = mode === 'MULTIPLAYER';
     setView('MODE_SELECT');
-    if (mode === 'MULTIPLAYER') {
+    setMode(null);
+    setPlayers([]);
+    setRoundTurns([]);
+    setGameId(null);
+    setCurrentRound(1);
+    setTotalRounds(4);
+    setCurrentTurnIdx(0);
+    setTurnId(null);
+    setLeaderboard([]);
+    setRoundResult(null);
+    setMpGameState(null);
+    setMyPlayerId(null);
+    setTurnTimer({ running: false, startedAt: null, serverOffset: 0, frozenSeconds: null });
+    if (wasMultiplayer) {
       socket.disconnect();
+    }
+    try {
+      await resetGameSession();
+    } catch (err) {
+      console.error('Failed to reset game session:', err);
     }
   };
 
@@ -172,9 +245,18 @@ function App() {
     if (['MODE_SELECT', 'SETUP', 'LOBBY', 'LOBBY_HOST', 'LOBBY_JOIN', 'MULTIPLAYER_JOIN', 'GAME_OVER'].includes(view)) return null;
     const r = mode === 'MULTIPLAYER' ? mpGameState?.currentRound : currentRound;
     const tR = mode === 'MULTIPLAYER' ? mpGameState?.totalRounds : totalRounds;
+    const isGuessingHeader = view === 'GAME' || activeMpView === 'GAME' || activeMpView === 'SPECTATOR_GUESSING';
     return (
       <div className="w-full shrink-0">
-        <Leaderboard leaderboard={leaderboard} currentRound={r} totalRounds={tR} setter={setter} guesser={guesser} />
+        <Leaderboard
+          leaderboard={leaderboard}
+          currentRound={r}
+          totalRounds={tR}
+          setter={setter}
+          guesser={guesser}
+          turnTimer={turnTimer}
+          showStopwatch={isGuessingHeader}
+        />
       </div>
     );
   };
@@ -261,17 +343,59 @@ function App() {
 
         {/* LOCAL PASS & PLAY */}
         {view === 'HANDOFF_GUESSER' && (
-          <Handoff title="Word Set!" message={`Hand device to ${guesser?.name}`} subMessage="The secret word is ready to be guessed." buttonText="Start Guessing" onNext={() => setView('GAME')} />
+          <Handoff
+            title="Word Set!"
+            message={`Hand device to ${guesser?.name}`}
+            subMessage="The secret word is ready to be guessed."
+            buttonText="Start Guessing"
+            onNext={() => {
+              const localStart = Date.now();
+              setTurnTimer({ running: true, startedAt: localStart, serverOffset: 0, frozenSeconds: null });
+              setView('GAME');
+              if (turnId) {
+                startTurnTimer(turnId)
+                  .then((res) => {
+                    if (res?.guessing_started_at && typeof res?.server_now === 'number') {
+                      setTurnTimer((prev) =>
+                        prev.running
+                          ? {
+                              running: true,
+                              startedAt: res.guessing_started_at,
+                              serverOffset: res.server_now - Date.now(),
+                              frozenSeconds: null,
+                            }
+                          : prev
+                      );
+                    }
+                  })
+                  .catch((err) => console.error('Failed to start turn timer:', err));
+              }
+            }}
+          />
         )}
         
         {/* SHARED GAME BOARD */}
         {(view === 'GAME' || activeMpView === 'GAME') && (
-          <GameBoard turnId={turnId} onTurnEnd={handleTurnEnd} isSpectator={false} />
+          <GameBoard
+            key={`guesser-${turnId || 'active'}`}
+            turnId={turnId}
+            turnStartedAt={turnTimer.startedAt}
+            serverOffset={turnTimer.serverOffset}
+            onTurnStop={handleTurnStop}
+            onTurnEnd={handleTurnEnd}
+            isSpectator={false}
+          />
         )}
 
         {/* SPECTATOR GAME BOARD */}
         {activeMpView === 'SPECTATOR_GUESSING' && (
-          <GameBoard turnId={turnId} onTurnEnd={() => {}} isSpectator={true} guesserName={guesser?.name} />
+          <GameBoard
+            key={`spectator-${turnId || 'active'}`}
+            turnId={turnId}
+            onTurnEnd={() => {}}
+            isSpectator={true}
+            guesserName={guesser?.name}
+          />
         )}
         
         {/* SHARED ROUND END */}
@@ -286,11 +410,16 @@ function App() {
                 </div>
               </div>
             )}
-            <p className="text-2xl mb-8">
+            <p className="text-2xl mb-4">
               {roundResult.is_solved ? 
                 `${guesser?.name} scored ${roundResult.points_earned} pts!` : 
                 `${setter?.name} gets a bonus point!`}
             </p>
+            {typeof roundResult.elapsed_seconds === 'number' && (
+              <p className="text-sm font-mono text-gray-400 mb-6">
+                Time: {formatStopwatch(roundResult.elapsed_seconds)}
+              </p>
+            )}
             {(!mpGameState || myPlayerId === mpGameState?.hostId) ? (
               <button onClick={handleNextTurn} className="bg-wordle-green px-10 py-4 rounded text-xl font-bold hover:bg-green-600 active:scale-95 transition">
                 Next Turn

@@ -3,7 +3,7 @@ import Keyboard from './Keyboard';
 import { submitGuess } from '../api';
 import { socket } from '../socket';
 
-function GameBoard({ turnId, onTurnEnd, isSpectator = false, guesserName }) {
+function GameBoard({ turnId, turnStartedAt = null, serverOffset = 0, onTurnStop, onTurnEnd, isSpectator = false, guesserName }) {
   const [board, setBoard] = useState(
     Array.from({ length: 6 }, () => Array.from({ length: 5 }, () => ({ letter: '', state: '', animate: '' })))
   );
@@ -107,7 +107,14 @@ function GameBoard({ turnId, onTurnEnd, isSpectator = false, guesserName }) {
     const guessWord = board[currentRow].map(t => t.letter).join('');
     
     try {
-      const data = await submitGuess(turnId, guessWord, currentRow + 1);
+      const elapsedSnapshot = turnStartedAt
+        ? Math.max(0, Math.round((Date.now() + serverOffset - turnStartedAt) / 1000))
+        : 0;
+      const data = await submitGuess(turnId, guessWord, currentRow + 1, elapsedSnapshot);
+
+      if (data.is_solved || currentRow === 5) {
+        onTurnStop?.(typeof data.elapsed_seconds === 'number' ? data.elapsed_seconds : elapsedSnapshot);
+      }
       
       const newBoard = [...board];
       const newKeyColors = { ...keyColors };

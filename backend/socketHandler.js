@@ -1,4 +1,6 @@
 const { Server } = require('socket.io');
+const pool = require('./db');
+const { generateRoundTurns } = require('./turnScheduler');
 
 function initSocket(server) {
   const io = new Server(server, {
@@ -23,7 +25,11 @@ function initSocket(server) {
     activeGuesser: null,
     secretWord: null,
     boardState: [], // To sync spectators
-    turnResult: null
+    turnResult: null,
+    turnId: null,
+    gameId: null,
+    roundTurns: [],
+    turnStartedAt: null
   };
 
   io.on('connection', (socket) => {
@@ -56,7 +62,18 @@ function initSocket(server) {
         gameState.players = [newPlayer]; // Reset players if new host
         gameState.totalRounds = roundCount || 4;
         gameState.totalPlayers = playerCount || 4;
+        gameState.currentRound = 1;
+        gameState.currentTurnIdx = 0;
         gameState.status = 'LOBBY';
+        gameState.activeSetter = null;
+        gameState.activeGuesser = null;
+        gameState.secretWord = null;
+        gameState.boardState = [];
+        gameState.turnResult = null;
+        gameState.turnId = null;
+        gameState.gameId = null;
+        gameState.roundTurns = [];
+        gameState.turnStartedAt = null;
       } else {
         // Only join if room exists and not full (ignoring strict caps for simplicity)
         if (!gameState.players.find(p => p.name === name)) {
@@ -86,11 +103,13 @@ function initSocket(server) {
       gameState.currentTurnIdx = 0;
       gameState.gameId = gameId;
       
-      // CRITICAL FIX: Reset secretWord and board state when starting a NEW game!
+      // CRITICAL FIX: Reset secretWord, board state, timer, and generate randomized round schedule!
       gameState.secretWord = null;
       gameState.boardState = [];
       gameState.turnResult = null;
       gameState.turnId = null;
+      gameState.turnStartedAt = null;
+      gameState.roundTurns = generateRoundTurns(gameState.players, null);
       
       updateTurnPointers();
       
@@ -98,11 +117,25 @@ function initSocket(server) {
     });
 
     // Setter sets the word
-    socket.on('word_set_multiplayer', ({ word, turnId }) => {
+    socket.on('word_set_multiplayer', async ({ word, turnId }) => {
+      const turnStartedAt = Date.now();
       gameState.secretWord = word;
       gameState.turnId = turnId;
       gameState.boardState = []; // reset board
-      io.to(ROOM_CODE).emit('word_is_set', { turnId });
+      gameState.turnStartedAt = turnStartedAt;
+      try {
+        await pool.query(
+          'UPDATE round_turns SET guessing_started_at = COALESCE(guessing_started_at, $1) WHERE id = $2',
+          [turnStartedAt, turnId]
+        );
+      } catch (err) {
+        console.error('Failed to record multiplayer turn start timestamp:', err.message);
+      }
+      io.to(ROOM_CODE).emit('word_is_set', {
+        turnId,
+        turnStartedAt,
+        serverNow: Date.now(),
+      });
     });
 
     // Guesser makes a guess (update spectators)
@@ -115,6 +148,7 @@ function initSocket(server) {
     socket.on('turn_ended_multiplayer', (result) => {
       gameState.status = 'ROUND_END';
       gameState.turnResult = result;
+      gameState.turnStartedAt = null;
       io.to(ROOM_CODE).emit('turn_ended', result);
     });
 
@@ -126,12 +160,19 @@ function initSocket(server) {
       if (nextTurn >= gameState.players.length) {
         nextTurn = 0;
         nextRound += 1;
+        if (nextRound <= gameState.totalRounds) {
+          const prevFirstSetterKey = gameState.roundTurns[0]?.setter?.id ?? gameState.roundTurns[0]?.setter?.socketId ?? null;
+          gameState.roundTurns = generateRoundTurns(gameState.players, prevFirstSetterKey);
+        }
       }
       
       gameState.currentTurnIdx = nextTurn;
       gameState.currentRound = nextRound;
       gameState.secretWord = null;
       gameState.boardState = [];
+      gameState.turnResult = null;
+      gameState.turnId = null;
+      gameState.turnStartedAt = null;
       
       if (nextRound > gameState.totalRounds) {
         gameState.status = 'GAME_OVER';
@@ -150,6 +191,12 @@ function initSocket(server) {
   });
 
   function updateTurnPointers() {
+    const currentPair = gameState.roundTurns[gameState.currentTurnIdx];
+    if (currentPair) {
+      gameState.activeSetter = currentPair.setter;
+      gameState.activeGuesser = currentPair.guesser;
+      return;
+    }
     const N = gameState.players.length;
     if (N === 0) return;
     gameState.activeSetter = gameState.players[gameState.currentTurnIdx];

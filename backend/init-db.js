@@ -28,8 +28,13 @@ const initDB = async () => {
         secret_word VARCHAR(5) NOT NULL,
         attempts_used INTEGER DEFAULT 0,
         is_solved BOOLEAN DEFAULT false,
-        points_scored INTEGER DEFAULT 0
+        points_scored INTEGER DEFAULT 0,
+        guessing_started_at BIGINT,
+        elapsed_seconds INTEGER DEFAULT 0
       );
+
+      ALTER TABLE round_turns ADD COLUMN IF NOT EXISTS guessing_started_at BIGINT;
+      ALTER TABLE round_turns ADD COLUMN IF NOT EXISTS elapsed_seconds INTEGER DEFAULT 0;
 
       CREATE TABLE IF NOT EXISTS dictionary (
         id SERIAL PRIMARY KEY,
