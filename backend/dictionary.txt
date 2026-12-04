@@ -123,6 +123,7 @@ actus
 acute
 acyls
 adage
+adana
 adapt
 adats
 adawn
@@ -310,6 +311,7 @@ aiyoo
 aizle
 ajies
 ajiva
+ajmer
 ajuga
 ajupa
 ajwan
@@ -324,6 +326,7 @@ akker
 akoia
 akoja
 akoya
+akron
 aksed
 akses
 alaap
@@ -435,6 +438,7 @@ alumy
 alure
 alurk
 alvar
+alwar
 alway
 amahs
 amain
@@ -685,6 +689,7 @@ artic
 artis
 artly
 artsy
+aruba
 aruhe
 arums
 arval
@@ -1006,6 +1011,7 @@ basal
 basan
 basas
 based
+basel
 basen
 baser
 bases
@@ -1018,6 +1024,7 @@ basin
 basis
 basks
 bason
+basra
 basse
 bassi
 basso
@@ -1027,6 +1034,7 @@ baste
 basti
 basto
 basts
+batam
 batch
 bated
 bates
@@ -1149,6 +1157,7 @@ bendy
 benes
 benet
 benga
+benin
 benis
 benji
 benne
@@ -1454,6 +1463,7 @@ bogey
 boggy
 bogie
 bogle
+bogor
 bogue
 bogus
 bohea
@@ -1461,6 +1471,7 @@ bohos
 boils
 boing
 boink
+boise
 boite
 boked
 bokeh
@@ -1650,6 +1661,7 @@ braze
 bread
 break
 bream
+breda
 brede
 breds
 breed
@@ -1663,6 +1675,7 @@ brens
 brent
 brere
 brers
+brest
 breve
 brews
 breys
@@ -1821,6 +1834,7 @@ burke
 burks
 burls
 burly
+burma
 burns
 burnt
 buroo
@@ -1833,6 +1847,7 @@ burry
 bursa
 burse
 burst
+busan
 busby
 bused
 buses
@@ -1893,6 +1908,7 @@ cadge
 cadgy
 cadie
 cadis
+cadiz
 cadre
 caeca
 caese
@@ -1909,6 +1925,7 @@ caids
 cains
 caird
 cairn
+cairo
 cajon
 cajun
 caked
@@ -2800,6 +2817,7 @@ cursi
 curst
 curve
 curvy
+cusco
 cusec
 cushy
 cusks
@@ -2850,6 +2868,7 @@ daddy
 dadis
 dadla
 dados
+daegu
 daffs
 daffy
 dagga
@@ -2925,8 +2944,10 @@ dault
 daunt
 daurs
 dauts
+davao
 daven
 davit
+davos
 dawah
 dawds
 dawed
@@ -3020,6 +3041,7 @@ deled
 deles
 delfs
 delft
+delhi
 delis
 della
 dells
@@ -3052,6 +3074,7 @@ dente
 dents
 deoch
 deoxy
+depok
 depot
 depth
 derat
@@ -3094,6 +3117,7 @@ dexes
 dexie
 dexys
 dhaba
+dhaka
 dhaks
 dhals
 dhikr
@@ -3470,6 +3494,7 @@ duads
 duals
 duans
 duars
+dubai
 dubbo
 dubby
 ducal
@@ -3648,6 +3673,7 @@ egged
 egger
 egmas
 egret
+egypt
 ehing
 eider
 eidos
@@ -3788,6 +3814,7 @@ equid
 equip
 erase
 erbia
+erbil
 erect
 erevs
 ergon
@@ -3819,6 +3846,7 @@ esker
 esnes
 esrog
 essay
+essen
 esses
 ester
 estoc
@@ -3974,6 +4002,7 @@ fards
 fared
 farer
 fares
+fargo
 farle
 farls
 farms
@@ -4553,6 +4582,7 @@ fytte
 gabba
 gabby
 gable
+gabon
 gaddi
 gades
 gadge
@@ -4743,11 +4773,13 @@ getup
 geums
 geyan
 geyer
+ghana
 ghast
 ghats
 ghaut
 ghazi
 ghees
+ghent
 ghest
 ghost
 ghoul
@@ -5270,6 +5302,7 @@ haint
 hairs
 hairy
 haith
+haiti
 hajes
 hajis
 hajji
@@ -5316,6 +5349,7 @@ hangi
 hangs
 hanks
 hanky
+hanoi
 hansa
 hanse
 hants
@@ -5417,6 +5451,7 @@ heeds
 heedy
 heels
 heeze
+hefei
 hefte
 hefts
 hefty
@@ -5651,6 +5686,7 @@ hoses
 hosey
 hosta
 hosts
+hosur
 hotch
 hotel
 hoten
@@ -5865,6 +5901,7 @@ indew
 index
 india
 indie
+indio
 indol
 indow
 indri
@@ -5934,6 +5971,7 @@ isnae
 issei
 issue
 istle
+italy
 itchy
 items
 ither
@@ -5946,6 +5984,7 @@ ixora
 ixtle
 izard
 izars
+izmir
 izzat
 jaaps
 jabot
@@ -5972,6 +6011,7 @@ jalap
 jaleo
 jalop
 jambe
+jambi
 jambo
 jambs
 jambu
@@ -6066,6 +6106,7 @@ jills
 jilts
 jimmy
 jimpy
+jinan
 jingo
 jings
 jinks
@@ -6176,6 +6217,7 @@ kaama
 kabab
 kabar
 kabob
+kabul
 kacha
 kacks
 kadai
@@ -6309,6 +6351,7 @@ kendo
 kenos
 kente
 kents
+kenya
 kepis
 kerbs
 kerel
@@ -6478,6 +6521,7 @@ koans
 koaps
 koban
 kobos
+kochi
 koels
 koffs
 kofta
@@ -6500,6 +6544,7 @@ kombu
 konbu
 kondo
 konks
+konya
 kooks
 kooky
 koori
@@ -6511,6 +6556,7 @@ korai
 koran
 koras
 korat
+korea
 kores
 koris
 korma
@@ -6596,6 +6642,7 @@ kylix
 kyloe
 kynde
 kynds
+kyoto
 kypes
 kyrie
 kytes
@@ -6635,6 +6682,7 @@ lagan
 lagar
 lager
 laggy
+lagos
 lahal
 lahar
 laich
@@ -6792,6 +6840,7 @@ ledgy
 ledum
 leear
 leech
+leeds
 leeks
 leeps
 leers
@@ -6865,6 +6914,7 @@ lezes
 lezza
 lezzo
 lezzy
+lhasa
 liana
 liane
 liang
@@ -6877,6 +6927,7 @@ libor
 libra
 libre
 libri
+libya
 licet
 lichi
 licht
@@ -6905,6 +6956,7 @@ liker
 likes
 likin
 lilac
+lille
 lills
 lilos
 lilts
@@ -7232,6 +7284,7 @@ maars
 maban
 mabes
 macas
+macau
 macaw
 macca
 maced
@@ -7285,6 +7338,7 @@ mailo
 mails
 maims
 mains
+mainz
 maire
 mairs
 maise
@@ -7320,6 +7374,7 @@ malky
 malls
 malms
 malmy
+malta
 malts
 malty
 malus
@@ -7526,6 +7581,7 @@ mechs
 mecks
 mecum
 medal
+medan
 media
 medic
 medii
@@ -7648,6 +7704,7 @@ mezzo
 mgals
 mhorr
 miais
+miami
 miaou
 miaow
 miasm
@@ -7684,6 +7741,7 @@ mikes
 mikos
 mikra
 mikva
+milan
 milch
 milds
 miler
@@ -7731,6 +7789,7 @@ minny
 minor
 minos
 minse
+minsk
 mints
 minty
 minus
@@ -7972,6 +8031,7 @@ mossy
 moste
 mosto
 mosts
+mosul
 moted
 motel
 moten
@@ -8281,6 +8341,7 @@ natty
 natya
 nauch
 naunt
+nauru
 naval
 navar
 naved
@@ -8341,6 +8402,7 @@ nenta
 neons
 neosa
 neoza
+nepal
 neper
 nepit
 neral
@@ -8497,6 +8559,7 @@ noggs
 noggy
 nohow
 noias
+noida
 noils
 noily
 noint
@@ -8675,6 +8738,7 @@ oboes
 obole
 oboli
 obols
+ocala
 occam
 occur
 ocean
@@ -8776,6 +8840,7 @@ ology
 olona
 olpae
 olpes
+omaha
 omasa
 omber
 ombre
@@ -8895,6 +8960,7 @@ ortet
 ortho
 orval
 orzos
+osaka
 osars
 oscar
 osetr
@@ -9055,6 +9121,7 @@ pakul
 palak
 palar
 palas
+palau
 palay
 palea
 paled
@@ -9181,6 +9248,7 @@ patin
 patio
 patka
 patly
+patna
 patsy
 patta
 patte
@@ -9347,6 +9415,7 @@ perry
 perse
 persp
 perst
+perth
 perts
 perve
 pervo
@@ -9783,6 +9852,7 @@ porny
 porta
 porte
 porth
+porto
 ports
 porty
 porus
@@ -9953,6 +10023,7 @@ proto
 proud
 proul
 prove
+provo
 prowk
 prowl
 prows
@@ -10132,6 +10203,7 @@ qaids
 qajaq
 qanat
 qapik
+qatar
 qibla
 qilas
 qipao
@@ -10210,6 +10282,7 @@ quirl
 quirt
 quist
 quite
+quito
 quits
 quoad
 quods
@@ -10532,6 +10605,7 @@ reify
 reign
 reiki
 reiks
+reims
 reine
 reing
 reink
@@ -11091,6 +11165,7 @@ salad
 salal
 salas
 salat
+salem
 salep
 sales
 salet
@@ -11107,6 +11182,7 @@ salpa
 salps
 salsa
 salse
+salta
 salto
 salts
 salty
@@ -11127,6 +11203,7 @@ samey
 samfi
 samfu
 sammy
+samoa
 sampi
 samps
 sanad
@@ -11143,6 +11220,7 @@ sanko
 sansa
 santo
 sants
+sanya
 saola
 sapan
 sapid
@@ -11406,6 +11484,7 @@ senti
 sents
 senvy
 senza
+seoul
 sepad
 sepal
 sepia
@@ -11655,6 +11734,7 @@ signa
 signs
 sigri
 sijos
+sikar
 sikas
 siker
 sikes
@@ -12030,6 +12110,7 @@ sodic
 sodom
 sofar
 sofas
+sofia
 softa
 softs
 softy
@@ -12585,6 +12666,7 @@ susus
 sutor
 sutra
 sutta
+suwon
 swabs
 swack
 swads
@@ -12687,6 +12769,7 @@ sypes
 syphs
 syrah
 syren
+syria
 syrup
 sysop
 sythe
@@ -12774,6 +12857,7 @@ tames
 tamin
 tamis
 tammy
+tampa
 tamps
 tanas
 tanga
@@ -12926,6 +13010,7 @@ teloi
 telos
 temed
 temes
+tempe
 tempi
 tempo
 temps
@@ -13118,6 +13203,7 @@ timer
 times
 timid
 timon
+timor
 timps
 tinas
 tinct
@@ -13196,6 +13282,7 @@ token
 toker
 tokes
 tokos
+tokyo
 tolan
 tolar
 tolas
@@ -13471,6 +13558,7 @@ tulip
 tulle
 tulpa
 tulps
+tulsa
 tulsi
 tumid
 tummy
@@ -13484,6 +13572,7 @@ tuner
 tunes
 tungs
 tunic
+tunis
 tunny
 tupek
 tupik
@@ -13493,6 +13582,7 @@ turbo
 turds
 turfs
 turfy
+turin
 turks
 turme
 turms
@@ -13595,6 +13685,7 @@ ulnae
 ulnar
 ulnas
 ulpan
+ulsan
 ultra
 ulvas
 ulyie
@@ -13785,6 +13876,7 @@ usurp
 usury
 uteri
 utero
+utica
 utile
 utter
 uveal
@@ -13799,6 +13891,7 @@ vadas
 vaded
 vades
 vadge
+vaduz
 vagal
 vague
 vagus
@@ -14494,6 +14587,7 @@ wryly
 wuddy
 wudus
 wuffs
+wuhan
 wulls
 wunga
 wurst
@@ -14608,6 +14702,7 @@ yells
 yelms
 yelps
 yelts
+yemen
 yenta
 yente
 yerba
