@@ -206,6 +206,23 @@ header {
     flex-grow: 1;
     overflow: hidden;
     width: 100%;
+    position: relative;
+}
+
+.toast {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ffffff;
+    color: #121213;
+    font-weight: bold;
+    font-size: 0.9rem;
+    padding: 8px 16px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    z-index: 50;
+    pointer-events: none;
 }
 
 #board {

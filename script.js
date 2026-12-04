@@ -19,6 +19,24 @@ let secretWord = "";
 let guesses = [];
 let currentGuess = "";
 let gameActive = false;
+let toastTimer = null;
+
+function isValidDictionaryWord(word) {
+    const normalized = word.trim().toUpperCase();
+    if (!/^[A-Z]{5}$/.test(normalized)) return false;
+    return window.VALID_WORDS ? window.VALID_WORDS.has(normalized) : true;
+}
+
+function showGameToast(message) {
+    const toast = document.getElementById('game-toast');
+    if (!toast) return;
+    toast.innerText = message;
+    toast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 2000);
+}
 
 // DOM Elements
 const secretWordInput = document.getElementById('secret-word-input');
@@ -105,11 +123,17 @@ function toggleWordVisibility() {
 
 function submitSecretWord() {
     const word = secretWordInput.value.trim().toUpperCase();
-    if (/^[A-Z]{5}$/.test(word)) {
+    const errEl = document.getElementById('sw-error');
+    if (!/^[A-Z]{5}$/.test(word)) {
+        errEl.innerText = 'Please enter a valid 5-letter alphabetical word.';
+        errEl.classList.remove('hidden');
+    } else if (!isValidDictionaryWord(word)) {
+        errEl.innerText = 'Word not found in dictionary.';
+        errEl.classList.remove('hidden');
+    } else {
+        errEl.classList.add('hidden');
         secretWord = word;
         showHandoffGuesserScreen();
-    } else {
-        document.getElementById('sw-error').classList.remove('hidden');
     }
 }
 
@@ -219,6 +243,7 @@ function handleKey(key) {
         if (currentGuess.length === 5) {
             submitGuess();
         } else {
+            showGameToast('Not enough letters');
             shakeRow(guesses.length);
         }
     } else if (key === 'BACKSPACE') {
@@ -256,8 +281,14 @@ function shakeRow(rowIdx) {
 }
 
 function submitGuess() {
-    const guessWord = currentGuess;
+    const guessWord = currentGuess.toUpperCase();
     const rowIdx = guesses.length;
+
+    if (!isValidDictionaryWord(guessWord)) {
+        showGameToast('Not in word list');
+        shakeRow(rowIdx);
+        return;
+    }
     
     gameActive = false; // block input while animating
     

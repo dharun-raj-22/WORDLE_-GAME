@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const pool = require('./db');
 const initDB = require('./init-db');
+const { isValidWord } = require('./dictionary');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -75,15 +76,13 @@ app.post('/api/games/start', async (req, res) => {
   }
 });
 
-// 3. POST /api/dictionary/validate -> Check if word exists
+// 3. POST /api/dictionary/validate -> Check if word exists in offline dictionary
 app.post('/api/dictionary/validate', async (req, res) => {
   try {
     const { word } = req.body;
     if (!word) return res.status(400).json({ error: "Word is required" });
 
-    // In a full production app, this would query a 10,000+ word dictionary DB.
-    // For local Pass & Play, we'll allow any 5-letter combination so players aren't restricted by our small 50-word seed list.
-    res.json({ valid: true });
+    res.json({ valid: isValidWord(word) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -97,9 +96,14 @@ app.post('/api/turns/set-word', async (req, res) => {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
+    const normalizedWord = secret_word.trim().toUpperCase();
+    if (!isValidWord(normalizedWord)) {
+      return res.status(400).json({ error: "Word not found in dictionary.", code: "INVALID_WORD" });
+    }
+
     const result = await pool.query(
       'INSERT INTO round_turns (game_id, setter_id, guesser_id, secret_word) VALUES ($1, $2, $3, $4) RETURNING *',
-      [game_id, setter_id, guesser_id, secret_word.toUpperCase()]
+      [game_id, setter_id, guesser_id, normalizedWord]
     );
     res.json(result.rows[0]);
   } catch (err) {
@@ -114,13 +118,17 @@ app.post('/api/turns/submit-guess', async (req, res) => {
     if (!turn_id || !guess || !attempt_number) {
       return res.status(400).json({ error: "Missing required fields" });
     }
+
+    const guessWord = guess.trim().toUpperCase();
+    if (!isValidWord(guessWord)) {
+      return res.status(400).json({ error: "Not in word list", code: "INVALID_WORD" });
+    }
     
     // Fetch turn
     const turnRes = await pool.query('SELECT * FROM round_turns WHERE id = $1', [turn_id]);
     if (turnRes.rows.length === 0) return res.status(404).json({ error: "Turn not found" });
     const turn = turnRes.rows[0];
 
-    const guessWord = guess.toUpperCase();
     const evaluation = evaluateGuess(guessWord, turn.secret_word);
     const isSolved = guessWord === turn.secret_word;
     
@@ -139,7 +147,18 @@ app.post('/api/turns/submit-guess', async (req, res) => {
       await pool.query('UPDATE round_turns SET attempts_used=$1 WHERE id=$2', [attempt_number, turn_id]);
     }
 
-    res.json({ evaluation, is_solved: isSolved, points_earned: points, attempts_used: attempt_number });
+    const responsePayload = {
+      evaluation,
+      is_solved: isSolved,
+      points_earned: points,
+      attempts_used: attempt_number,
+    };
+
+    if (isSolved || attempt_number >= 6) {
+      responsePayload.secret_word = turn.secret_word;
+    }
+
+    res.json(responsePayload);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

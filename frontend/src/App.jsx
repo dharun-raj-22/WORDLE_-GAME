@@ -270,10 +270,18 @@ function App() {
         {(view === 'ROUND_END' || view === 'MP_ROUND_END') && roundResult && (
           <div className="text-center p-8 bg-gray-900 border-2 border-wordle-border rounded-xl w-full shadow-2xl z-50">
             <h2 className="text-4xl font-bold mb-6 text-wordle-highlight">{roundResult.is_solved ? 'Word Guessed!' : 'Out of Tries!'}</h2>
+            {!roundResult.is_solved && roundResult.secret_word && (
+              <div className="mb-6">
+                <p className="text-sm uppercase tracking-wider text-gray-400 mb-2">The word was</p>
+                <div className="inline-block bg-gray-800 border-2 border-wordle-highlight px-6 py-2 rounded-lg text-3xl font-bold tracking-[0.25em] text-wordle-highlight">
+                  {roundResult.secret_word}
+                </div>
+              </div>
+            )}
             <p className="text-2xl mb-8">
               {roundResult.is_solved ? 
-                `${guesser.name} scored ${roundResult.points_earned} pts!` : 
-                `${setter.name} gets a bonus point!`}
+                `${guesser?.name} scored ${roundResult.points_earned} pts!` : 
+                `${setter?.name} gets a bonus point!`}
             </p>
             {(!mpGameState || myPlayerId === mpGameState?.hostId) ? (
               <button onClick={handleNextTurn} className="bg-wordle-green px-10 py-4 rounded text-xl font-bold hover:bg-green-600 active:scale-95 transition">

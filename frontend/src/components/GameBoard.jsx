@@ -11,6 +11,22 @@ function GameBoard({ turnId, onTurnEnd, isSpectator = false, guesserName }) {
   const [currentCol, setCurrentCol] = useState(0);
   const [keyColors, setKeyColors] = useState({});
   const [isAnimating, setIsAnimating] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage('');
+    }, 2000);
+  };
 
   useEffect(() => {
     if (isSpectator) {
@@ -57,6 +73,7 @@ function GameBoard({ turnId, onTurnEnd, isSpectator = false, guesserName }) {
 
     if (key === 'ENTER') {
       if (currentCol !== 5) {
+        showToast('Not enough letters');
         shakeRow(currentRow);
         return;
       }
@@ -79,13 +96,9 @@ function GameBoard({ turnId, onTurnEnd, isSpectator = false, guesserName }) {
   };
 
   const shakeRow = (rowIdx) => {
-    const newBoard = [...board];
-    newBoard[rowIdx] = newBoard[rowIdx].map(t => ({ ...t, animate: '' }));
-    setBoard(newBoard);
+    setBoard(prev => prev.map((row, r) => (r === rowIdx ? row.map(t => ({ ...t, animate: '' })) : row)));
     setTimeout(() => {
-      const shaken = [...board];
-      shaken[rowIdx] = shaken[rowIdx].map(t => ({ ...t, animate: 'tile-shake' }));
-      setBoard(shaken);
+      setBoard(prev => prev.map((row, r) => (r === rowIdx ? row.map(t => ({ ...t, animate: 'tile-shake' })) : row)));
     }, 10);
   };
 
@@ -138,6 +151,12 @@ function GameBoard({ turnId, onTurnEnd, isSpectator = false, guesserName }) {
       }
     } catch (err) {
       console.error(err);
+      if (err.response?.status === 400 && err.response?.data?.error) {
+        showToast(err.response.data.error);
+        shakeRow(currentRow);
+      } else {
+        showToast('Error submitting guess.');
+      }
       setIsAnimating(false);
     }
   };
@@ -210,6 +229,12 @@ function GameBoard({ turnId, onTurnEnd, isSpectator = false, guesserName }) {
           autoCapitalize="characters"
           spellCheck="false"
         />
+      )}
+
+      {toastMessage && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-white text-black font-bold text-sm px-4 py-2 rounded shadow-lg pointer-events-none">
+          {toastMessage}
+        </div>
       )}
 
       {isSpectator && (
